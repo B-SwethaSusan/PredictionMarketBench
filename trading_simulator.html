@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PredictionMarketBench — Trading Simulator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #18181f;
+    --bg4: #1e1e28;
+    --border: #2a2a38;
+    --border2: #333344;
+    --text: #e8e8f0;
+    --text2: #9898b0;
+    --text3: #5a5a70;
+    --green: #00e5a0;
+    --green-dim: rgba(0,229,160,0.12);
+    --red: #ff4f6a;
+    --red-dim: rgba(255,79,106,0.12);
+    --blue: #4d9fff;
+    --blue-dim: rgba(77,159,255,0.12);
+    --gold: #f5a623;
+    --gold-dim: rgba(245,166,35,0.12);
+    --purple: #a855f7;
+    --purple-dim: rgba(168,85,247,0.12);
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ── NAV ── */
+  .nav {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-logo { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .nav-logo span { color: var(--green); }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab { padding: 6px 14px; font-size: 13px; border-radius: var(--radius-sm); cursor: pointer; color: var(--text2); background: transparent; border: none; transition: all 0.15s; font-family: 'Inter', sans-serif; }
+  .nav-tab.active, .nav-tab:hover { background: var(--bg3); color: var(--text); }
+  .nav-tab.active { color: var(--green); }
+
+  /* ── PAGES ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── CONTAINER ── */
+  .container { max-width: 1280px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* ── SECTION HEADER ── */
+  .section-header { margin-bottom: 1.5rem; }
+  .section-header h2 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  .section-header p { font-size: 13px; color: var(--text2); }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text2);
+  }
+  .card-title .icon { font-size: 16px; }
+
+  /* ── GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 320px 1fr; gap: 1.5rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  @media (max-width: 900px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+    .grid-4 { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* ── FORM ELEMENTS ── */
+  .field { margin-bottom: 1rem; }
+  .field label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .field input, .field select {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg3);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    transition: border-color 0.15s;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--green); }
+  .field input[type="range"] { padding: 4px 0; background: transparent; border: none; cursor: pointer; accent-color: var(--green); }
+  .field select option { background: var(--bg3); }
+
+  /* ── TOGGLE CHIPS ── */
+  .chip-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Inter', sans-serif;
+  }
+  .chip:hover { border-color: var(--border2); color: var(--text); }
+  .chip.active { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+  .chip.red.active { background: var(--red-dim); color: var(--red); border-color: var(--red); }
+  .chip.blue.active { background: var(--blue-dim); color: var(--blue); border-color: var(--blue); }
+  .chip.gold.active { background: var(--gold-dim); color: var(--gold); border-color: var(--gold); }
+  .chip.purple.active { background: var(--purple-dim); color: var(--purple); border-color: var(--purple); }
+
+  /* ── EPISODE BUTTONS ── */
+  .episode-btn {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    text-align: left;
+    margin-bottom: 6px;
+    transition: all 0.15s;
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .episode-btn:hover { background: var(--bg3); color: var(--text); }
+  .episode-btn.active { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+  .episode-badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; background: var(--bg4); }
+
+  /* ── RUN BUTTON ── */
+  .run-btn {
+    width: 100%;
+    padding: 13px;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid var(--green);
+    border-radius: var(--radius-sm);
+    background: var(--green);
+    color: #0a0a0f;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.15s;
+    margin-top: 1rem;
+    letter-spacing: 0.02em;
+  }
+  .run-btn:hover { background: #00ffb3; border-color: #00ffb3; }
+  .run-btn:active { transform: scale(0.98); }
+  .run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── STATUS ── */
+  .status { padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; margin-top: 1rem; display: none; }
+  .status.loading { background: var(--blue-dim); color: var(--blue); border: 1px solid var(--blue); }
+  .status.success { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+  .status.error { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+
+  /* ── METRIC CARDS ── */
+  .metric-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+  }
+  .metric-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .metric-value { font-size: 22px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+  .metric-value.pos { color: var(--green); }
+  .metric-value.neg { color: var(--red); }
+  .metric-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  /* ── AGENT CARDS ── */
+  .agent-result {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    transition: border-color 0.2s;
+  }
+  .agent-result.winner { border-color: var(--green); }
+  .agent-result.loser { border-color: var(--red); }
+  .agent-header { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+  .agent-badge { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .agent-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .agent-desc { font-size: 11px; color: var(--text3); }
+  .agent-stat { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .agent-stat:last-of-type { border-bottom: none; }
+  .agent-stat-label { color: var(--text2); }
+  .agent-stat-value { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+  .agent-stat-value.pos { color: var(--green); }
+  .agent-stat-value.neg { color: var(--red); }
+  .badge { display: inline-block; font-size: 10px; padding: 3px 10px; border-radius: 10px; font-weight: 600; margin-top: 10px; }
+  .badge.win { background: var(--green-dim); color: var(--green); }
+  .badge.lose { background: var(--red-dim); color: var(--red); }
+
+  /* ── BUY/SELL SIGNALS ── */
+  .signals-container { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
+  .signal-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    background: var(--bg3);
+    font-variant-numeric: tabular-nums;
+  }
+  .signal-row.buy { border-left: 3px solid var(--green); }
+  .signal-row.sell { border-left: 3px solid var(--red); }
+  .signal-type { font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 4px; }
+  .signal-type.buy { background: var(--green-dim); color: var(--green); }
+  .signal-type.sell { background: var(--red-dim); color: var(--red); }
+  .signal-meta { color: var(--text2); }
+  .signal-pnl { font-weight: 600; }
+  .signal-pnl.pos { color: var(--green); }
+  .signal-pnl.neg { color: var(--red); }
+
+  /* ── HISTORY TABLE ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--text3); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; font-size: 11px; }
+  td { color: var(--text); }
+  tr:hover td { background: var(--bg3); }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+
+  /* ── CHART ── */
+  .chart-container { height: 260px; margin-top: 1rem; position: relative; }
+
+  /* ── RANGE DISPLAY ── */
+  .range-display { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+  /* ── GOAL GRID ── */
+  .goal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1rem; }
+  .goal-btn {
+    padding: 10px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    text-align: center;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-weight: 500;
+  }
+  .goal-btn:hover { background: var(--bg3); color: var(--text); }
+  .goal-btn.active { background: var(--gold-dim); color: var(--gold); border-color: var(--gold); }
+  .goal-btn .goal-icon { font-size: 18px; }
+
+  /* ── TICKER ── */
+  .ticker-strip {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 6px 2rem;
+    display: flex;
+    gap: 2rem;
+    overflow-x: auto;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .ticker-item { display: flex; gap: 8px; white-space: nowrap; color: var(--text2); }
+  .ticker-item .name { color: var(--text3); }
+  .ticker-item .val { color: var(--text); }
+  .ticker-item .chg.pos { color: var(--green); }
+  .ticker-item .chg.neg { color: var(--red); }
+
+  /* ══════════════════════════════
+     BEGINNER'S GUIDE STYLES
+  ══════════════════════════════ */
+  .guide-hero {
+    background: linear-gradient(135deg, var(--bg2) 0%, #12121e 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 3rem 2rem;
+    text-align: center;
+    margin-bottom: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .guide-hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 600px;
+    height: 300px;
+    background: radial-gradient(ellipse, rgba(0,229,160,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .guide-hero h2 { font-size: 28px; font-weight: 700; margin-bottom: 10px; }
+  .guide-hero p { font-size: 15px; color: var(--text2); max-width: 560px; margin: 0 auto; }
+
+  .guide-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .guide-step {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    position: relative;
+  }
+  .guide-step-num { font-size: 11px; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; font-family: 'JetBrains Mono', monospace; }
+  .guide-step h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+  .guide-step p { font-size: 13px; color: var(--text2); line-height: 1.6; }
+
+  .guide-section { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.75rem; margin-bottom: 1.5rem; }
+  .guide-section h3 { font-size: 16px; font-weight: 600; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+  .guide-section p, .guide-section li { font-size: 13px; color: var(--text2); line-height: 1.75; }
+  .guide-section ul, .guide-section ol { padding-left: 1.4rem; margin-top: 8px; }
+  .guide-section li { margin-bottom: 6px; }
+
+  .agent-compare-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1rem; }
+  .agent-compare-card { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1.25rem; }
+  .agent-compare-card h4 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .agent-compare-card p { font-size: 12px; color: var(--text2); line-height: 1.6; }
+  .agent-compare-card .rec { font-size: 11px; margin-top: 10px; padding: 4px 10px; border-radius: 10px; display: inline-block; font-weight: 600; }
+  .rec.good { background: var(--green-dim); color: var(--green); }
+  .rec.neutral { background: var(--blue-dim); color: var(--blue); }
+  .rec.risky { background: var(--red-dim); color: var(--red); }
+
+  .warning-box { background: rgba(245,166,35,0.08); border: 1px solid rgba(245,166,35,0.3); border-radius: var(--radius-sm); padding: 1rem 1.25rem; margin-top: 1rem; }
+  .warning-box h4 { color: var(--gold); font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .warning-box p { font-size: 13px; color: var(--text2); line-height: 1.7; }
+
+  .tip-box { background: var(--green-dim); border: 1px solid rgba(0,229,160,0.25); border-radius: var(--radius-sm); padding: 1rem 1.25rem; margin-top: 1rem; }
+  .tip-box p { font-size: 13px; color: var(--text); line-height: 1.7; }
+  .tip-box strong { color: var(--green); }
+
+  .glossary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 1rem; }
+  .glossary-item { background: var(--bg3); border-radius: var(--radius-sm); padding: 12px 14px; border: 1px solid var(--border); }
+  .glossary-item dt { font-size: 12px; font-weight: 700; color: var(--green); margin-bottom: 4px; font-family: 'JetBrains Mono', monospace; }
+  .glossary-item dd { font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+  /* ── DIVIDER ── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+
+  /* ── SEPARATOR LABEL ── */
+  .sep-label { text-align: center; font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin: 1.5rem 0; }
+
+  /* ── PROFIT INDICATOR ── */
+  .profit-leader { background: var(--green-dim); border: 1px solid rgba(0,229,160,0.3); border-radius: var(--radius-sm); padding: 12px 16px; margin-top: 1rem; display: flex; align-items: center; gap: 12px; }
+  .profit-leader .label { font-size: 12px; color: var(--text2); }
+  .profit-leader .value { font-size: 15px; font-weight: 700; color: var(--green); }
+</style>
+</head>
+<body>
+
+<!-- TICKER BAR -->
+<div class="ticker-strip">
+  <div class="ticker-item"><span class="name">BTC</span><span class="val">₹54,23,100</span><span class="chg pos">+2.4%</span></div>
+  <div class="ticker-item"><span class="name">GOLD</span><span class="val">₹72,450/10g</span><span class="chg pos">+0.8%</span></div>
+  <div class="ticker-item"><span class="name">SILVER</span><span class="val">₹89,200/kg</span><span class="chg neg">-0.3%</span></div>
+  <div class="ticker-item"><span class="name">CRUDE</span><span class="val">₹6,540/bbl</span><span class="chg neg">-1.1%</span></div>
+  <div class="ticker-item"><span class="name">NIFTY</span><span class="val">24,380</span><span class="chg pos">+0.5%</span></div>
+  <div class="ticker-item"><span class="name">SENSEX</span><span class="val">80,205</span><span class="chg pos">+0.6%</span></div>
+  <div class="ticker-item"><span class="name">USD/INR</span><span class="val">₹83.4</span><span class="chg neg">-0.1%</span></div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo">📊 Prediction<span>Bench</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('simulator')">Simulator</button>
+    <button class="nav-tab" onclick="showPage('buysell')">Buy / Sell</button>
+    <button class="nav-tab" onclick="showPage('guide')">Beginner's Guide</button>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════
+     PAGE 1: SIMULATOR
+════════════════════════════════════════ -->
+<div id="page-simulator" class="page active">
+<div class="container">
+
+  <div class="section-header">
+    <h2>Trading Simulator</h2>
+    <p>Configure your strategy, select agents, and run simulations — without risking real money.</p>
+  </div>
+
+  <div class="grid-2">
+    <!-- LEFT PANEL -->
+    <div>
+      <div class="card">
+        <div class="card-title"><span class="icon">🎯</span> Trading Goal</div>
+        <div class="goal-grid">
+          <button class="goal-btn active" onclick="selectGoal(this,'bitcoin')" data-goal="bitcoin">
+            <span class="goal-icon">₿</span> Bitcoin
+          </button>
+          <button class="goal-btn" onclick="selectGoal(this,'gold')" data-goal="gold">
+            <span class="goal-icon">🥇</span> Gold
+          </button>
+          <button class="goal-btn" onclick="selectGoal(this,'silver')" data-goal="silver">
+            <span class="goal-icon">🥈</span> Silver
+          </button>
+          <button class="goal-btn" onclick="selectGoal(this,'stocks')" data-goal="stocks">
+            <span class="goal-icon">📈</span> Stocks
+          </button>
+          <button class="goal-btn" onclick="selectGoal(this,'weather')" data-goal="weather">
+            <span class="goal-icon">🌦️</span> Weather
+          </button>
+          <button class="goal-btn" onclick="selectGoal(this,'nfl')" data-goal="nfl">
+            <span class="goal-icon">🏈</span> NFL
+          </button>
+        </div>
+        <div id="goal-desc" style="font-size:12px;color:var(--text3);padding:8px 0;">Predict short-term Bitcoin price movements on prediction markets.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">⚙️</span> Configuration</div>
+
+        <div class="field">
+          <label>Episode / Market</label>
+          <div id="episode-list"></div>
+        </div>
+
+        <div class="field">
+          <label>Bankroll (₹)</label>
+          <input type="number" id="bankroll" value="50000" min="10000" max="1000000" step="5000">
+        </div>
+
+        <div class="field">
+          <label>Bankroll Slider</label>
+          <input type="range" id="bankroll-slider" min="10000" max="500000" step="5000" value="50000" oninput="syncBankroll(this.value)">
+          <div class="range-display"><span>₹10,000</span><span id="bankroll-display">₹50,000</span><span>₹5,00,000</span></div>
+        </div>
+
+        <div class="field">
+          <label>Price Range (₹)</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <input type="number" id="price-min" placeholder="Min" value="40000">
+            <input type="number" id="price-max" placeholder="Max" value="100000">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Start Date</label>
+          <input type="date" id="start-date">
+        </div>
+
+        <div class="field">
+          <label>Start Time</label>
+          <input type="time" id="start-time" value="09:15">
+        </div>
+
+        <div class="field">
+          <label>Duration</label>
+          <select id="cadence">
+            <option value="300" selected>5 minutes (300s)</option>
+            <option value="60">1 minute (60s)</option>
+            <option value="30">30 seconds</option>
+            <option value="900">15 minutes (900s)</option>
+            <option value="3600">1 hour (3600s)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🤖</span> Select Agents</div>
+        <p style="font-size:12px;color:var(--text3);margin-bottom:12px;">Choose 1, 2, or all 3 agents to train simultaneously.</p>
+        <div class="chip-group" id="agent-list"></div>
+        <div id="agent-hint" style="font-size:12px;color:var(--text3);margin-top:10px;"></div>
+      </div>
+
+      <button class="run-btn" onclick="runSimulation()">▶ Run Simulation</button>
+      <div id="status" class="status"></div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div>
+      <div class="card">
+        <div class="card-title"><span class="icon">📊</span> Summary Metrics</div>
+        <div class="grid-4">
+          <div class="metric-card">
+            <div class="metric-label">Best P&L</div>
+            <div class="metric-value pos" id="m-best">—</div>
+            <div class="metric-sub" id="m-best-agent"></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Worst P&L</div>
+            <div class="metric-value neg" id="m-worst">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Total Trades</div>
+            <div class="metric-value" id="m-trades">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Best Return</div>
+            <div class="metric-value pos" id="m-return">—</div>
+          </div>
+        </div>
+
+        <div id="profit-leader" class="profit-leader" style="display:none;">
+          <div>🏆</div>
+          <div>
+            <div class="label">Most Profitable Agent</div>
+            <div class="value" id="profit-leader-name">—</div>
+          </div>
+        </div>
+
+        <div class="chart-container">
+          <canvas id="equityChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🤖</span> Agent Performance</div>
+        <div class="grid-3" id="results-container">
+          <!-- filled by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RUN HISTORY -->
+  <div class="card">
+    <div class="card-title"><span class="icon">🕒</span> Run History</div>
+    <div class="table-wrap">
+      <table id="history-table">
+        <thead>
+          <tr>
+            <th>#</th><th>Episode</th><th>Goal</th><th>Bankroll</th><th>Price Range</th>
+            <th>Date</th><th>Duration</th><th>Agents</th>
+            <th>Best P&L</th><th>Best Agent</th><th>Total Trades</th><th>Time</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ════════════════════════════════════════
+     PAGE 2: BUY / SELL
+════════════════════════════════════════ -->
+<div id="page-buysell" class="page">
+<div class="container">
+  <div class="section-header">
+    <h2>Buy / Sell Signals</h2>
+    <p>After running a simulation, see exactly when each agent recommended buying or selling, and what profit it generated.</p>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <div class="card-title"><span class="icon">🏆</span> Best Agent to Trade With</div>
+        <div id="best-agent-panel" style="text-align:center;padding:2rem;color:var(--text3);">
+          Run a simulation first to see which agent performs best.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">📅</span> Trade Summary</div>
+        <div id="trade-summary" style="color:var(--text3);font-size:13px;text-align:center;padding:1rem;">
+          No data yet. Run a simulation to see trade summaries.
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-title"><span class="icon">📡</span> Buy / Sell Signal Log</div>
+        <div style="margin-bottom:12px;display:flex;gap:8px;">
+          <button class="chip active" onclick="filterSignals('all',this)">All</button>
+          <button class="chip" onclick="filterSignals('buy',this)" style="color:var(--green)">BUY</button>
+          <button class="chip" onclick="filterSignals('sell',this)" style="color:var(--red)">SELL</button>
+        </div>
+        <div id="signals-container" class="signals-container">
+          <div style="color:var(--text3);font-size:13px;text-align:center;padding:2rem;">
+            Run a simulation to generate signals.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">📈</span> Agent P&L Comparison Chart</div>
+    <div class="chart-container">
+      <canvas id="buysellChart"></canvas>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════
+     PAGE 3: BEGINNER'S GUIDE
+════════════════════════════════════════ -->
+<div id="page-guide" class="page">
+<div class="container">
+
+  <div class="guide-hero">
+    <div style="font-size:40px;margin-bottom:12px;">📚</div>
+    <h2>Beginner's Guide to Trading</h2>
+    <p>Everything a new trader needs to know — from what trading is, to how to make consistent profits and avoid costly mistakes.</p>
+  </div>
+
+  <!-- WHAT IS TRADING -->
+  <div class="guide-section">
+    <h3>📖 What is Trading?</h3>
+    <p>Trading means buying and selling financial assets — like stocks, cryptocurrencies, gold, or commodities — with the goal of making a profit. Unlike long-term investing (where you hold for years), trading is more active: you respond to price movements over days, hours, or even minutes.</p>
+    <p style="margin-top:10px;">In a <strong style="color:var(--text)">prediction market</strong>, you are not buying the actual asset. Instead, you are betting on whether a future event will happen — for example: "Will Bitcoin price be above ₹55,00,000 by the end of the month?" If you are right, you profit. If you are wrong, you lose your stake.</p>
+    <div class="tip-box">
+      <p><strong>Key idea:</strong> You make money when you correctly predict price movements before they happen. The better your strategy and timing, the more consistent your profits will be.</p>
+    </div>
+  </div>
+
+  <!-- HOW TO START -->
+  <div class="guide-steps">
+    <div class="guide-step">
+      <div class="guide-step-num">Step 01</div>
+      <h3>Set Your Goal</h3>
+      <p>Decide what market you want to trade — Bitcoin, Gold, Stocks, etc. Each has different volatility, risk, and opportunity. Pick what you understand best.</p>
+    </div>
+    <div class="guide-step">
+      <div class="guide-step-num">Step 02</div>
+      <h3>Set Your Bankroll</h3>
+      <p>Your bankroll is the total money you allocate for trading. Never trade with money you cannot afford to lose. Start small — even ₹10,000 is fine to begin.</p>
+    </div>
+    <div class="guide-step">
+      <div class="guide-step-num">Step 03</div>
+      <h3>Choose a Strategy (Agent)</h3>
+      <p>In this simulator, agents represent trading strategies. Test each one to see which suits your market and risk tolerance before trading real money.</p>
+    </div>
+    <div class="guide-step">
+      <div class="guide-step-num">Step 04</div>
+      <h3>Run Simulations</h3>
+      <p>Use the simulator to test your strategy without any real risk. Study the results — which agent performed best? What were the buy/sell signals?</p>
+    </div>
+    <div class="guide-step">
+      <div class="guide-step-num">Step 05</div>
+      <h3>Analyze & Improve</h3>
+      <p>Review the P&L, return %, drawdown, and trade count. Refine your strategy until it shows consistent profit across multiple simulation runs.</p>
+    </div>
+    <div class="guide-step">
+      <div class="guide-step-num">Step 06</div>
+      <h3>Trade Responsibly</h3>
+      <p>Only when you are consistently profitable in simulations should you consider real trading. Start small, use stop-losses, and never bet your entire bankroll at once.</p>
+    </div>
+  </div>
+
+  <!-- WHAT IS BANKROLL -->
+  <div class="guide-section">
+    <h3>💰 What is a Bankroll and How to Set It?</h3>
+    <p>Your <strong style="color:var(--text)">bankroll</strong> is your total trading budget. Here are some rules to set it wisely:</p>
+    <ul>
+      <li><strong style="color:var(--text)">Only use money you can afford to lose.</strong> Never trade with your savings, emergency fund, or borrowed money.</li>
+      <li><strong style="color:var(--text)">The 1–2% Rule:</strong> Never risk more than 1–2% of your bankroll on a single trade. If your bankroll is ₹50,000, risk at most ₹500–₹1,000 per trade.</li>
+      <li><strong style="color:var(--text)">Start small:</strong> Begin with ₹10,000–₹25,000. As you gain confidence and consistency, you can increase it.</li>
+      <li><strong style="color:var(--text)">Separate your trading account</strong> from your regular savings — mentally and ideally physically too.</li>
+      <li><strong style="color:var(--text)">Track your bankroll weekly</strong> — if it drops by more than 20%, stop trading and re-evaluate your strategy.</li>
+    </ul>
+    <div class="tip-box">
+      <p><strong>Recommended starting bankroll for beginners:</strong> ₹10,000 – ₹25,000. Simulate first, trade real money only after 10+ profitable simulation runs.</p>
+    </div>
+  </div>
+
+  <!-- AGENTS -->
+  <div class="guide-section">
+    <h3>🤖 Which Agent Will Give You the Most Profit?</h3>
+    <p>This simulator uses 3 different trading agents (strategies). Each works differently and suits different market conditions.</p>
+    <div class="agent-compare-grid">
+      <div class="agent-compare-card">
+        <div style="font-size:24px;margin-bottom:8px;">📈</div>
+        <h4>Bollinger Bands</h4>
+        <p>Uses statistical bands around a moving average. Buys when price dips below the lower band (oversold), sells when it rises above the upper band (overbought). Works best in <strong style="color:var(--text)">sideways / range-bound markets</strong>.</p>
+        <span class="rec good">Best for: Low-volatility markets</span>
+      </div>
+      <div class="agent-compare-card">
+        <div style="font-size:24px;margin-bottom:8px;">🧠</div>
+        <h4>LLM Agent</h4>
+        <p>Uses an AI language model to analyze market context and make decisions. Adapts to complex patterns and news-driven markets. Works best when there is <strong style="color:var(--text)">rich context</strong> to reason about.</p>
+        <span class="rec neutral">Best for: Trend & news-driven markets</span>
+      </div>
+      <div class="agent-compare-card">
+        <div style="font-size:24px;margin-bottom:8px;">🎲</div>
+        <h4>Random Agent</h4>
+        <p>Makes completely random buy/sell decisions. Used as a <strong style="color:var(--text)">baseline</strong> — if your strategy cannot beat the random agent consistently, it needs improvement.</p>
+        <span class="rec risky">Baseline only — not for real trading</span>
+      </div>
+    </div>
+    <div class="tip-box" style="margin-top:1.25rem;">
+      <p><strong>How to pick the best agent:</strong> Run 5+ simulations on the same market. The agent with the highest Return % and lowest Max Drawdown is your best bet for that market.</p>
+    </div>
+  </div>
+
+  <!-- HOW TO MAKE PROFIT -->
+  <div class="guide-section">
+    <h3>💸 How to Make Consistent Profit</h3>
+    <ol>
+      <li><strong style="color:var(--text)">Understand the market you trade:</strong> Study the asset before placing trades. Is Bitcoin in an uptrend? Is Gold seasonal? Context matters.</li>
+      <li><strong style="color:var(--text)">Follow the signals:</strong> Use the Buy/Sell tab to see when agents recommend entry and exit. Don't trade against the signal just because you "feel" otherwise.</li>
+      <li><strong style="color:var(--text)">Keep your trades disciplined:</strong> Set a target profit per day and stop when you hit it. Chasing extra profit often leads to losses.</li>
+      <li><strong style="color:var(--text)">Use the equity curve:</strong> If the equity chart is consistently going up, your strategy is working. If it zigzags or drops, reconsider.</li>
+      <li><strong style="color:var(--text)">Diversify agents:</strong> Don't put all your bankroll on one agent. Compare 2–3 agents and distribute wisely.</li>
+      <li><strong style="color:var(--text)">Review your run history:</strong> After every session, check what worked. The history table shows patterns across runs.</li>
+    </ol>
+  </div>
+
+  <!-- GREED WARNING -->
+  <div class="guide-section">
+    <h3>⚠️ The Danger of Greed — The #1 Reason Traders Fail</h3>
+    <p>Greed is the single biggest destroyer of trading accounts. Here is what happens when traders become greedy:</p>
+    <div class="warning-box">
+      <h4>🚨 Scenario: The Greedy Trader</h4>
+      <p>Ravi starts with ₹50,000. He makes ₹8,000 profit in a week. Instead of stopping or withdrawing profits, he thinks: "If I double my position size, I can make ₹16,000 next week." He increases his risk per trade from 2% to 20%. One bad trade wipes out 40% of his bankroll. Now he's panicking and trades even more aggressively to recover losses. Within a month, his ₹50,000 becomes ₹12,000.</p>
+    </div>
+    <ul style="margin-top:1rem;">
+      <li><strong style="color:var(--text)">Never increase position size after a winning streak</strong> — markets are unpredictable and a losing streak always follows.</li>
+      <li><strong style="color:var(--text)">Take profits regularly</strong> — withdraw 30–50% of weekly profits to a savings account.</li>
+      <li><strong style="color:var(--text)">Set a daily loss limit</strong> — if you lose more than 5% of your bankroll in a day, stop trading for the day.</li>
+      <li><strong style="color:var(--text)">Accept small losses</strong> — a small loss today is far better than a catastrophic loss tomorrow.</li>
+      <li><strong style="color:var(--text)">Trading is a marathon, not a sprint</strong> — consistent 5–10% monthly returns beat occasional 50% gains followed by crashes.</li>
+    </ul>
+    <div class="tip-box">
+      <p><strong>The Balanced Trader's Rule:</strong> Make a trading plan before every session. Define: maximum loss, target profit, number of trades, and time limit. Stick to the plan no matter what emotions say.</p>
+    </div>
+  </div>
+
+  <!-- GLOSSARY -->
+  <div class="guide-section">
+    <h3>📖 Trading Glossary</h3>
+    <dl class="glossary">
+      <div class="glossary-item">
+        <dt>P&L (Profit & Loss)</dt>
+        <dd>The total money you gained or lost from all trades in a session.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Return %</dt>
+        <dd>Your P&L expressed as a percentage of your initial bankroll.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Max Drawdown</dt>
+        <dd>The largest peak-to-trough drop in your equity. Lower is better — it measures your worst losing streak.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Equity Curve</dt>
+        <dd>A line chart showing how your account balance changed over time. A rising curve = good strategy.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Bankroll</dt>
+        <dd>Your total capital allocated for trading. Never exceed it.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Stop Loss</dt>
+        <dd>A pre-set price at which you automatically exit a losing trade to limit further losses.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Take Profit</dt>
+        <dd>A pre-set price at which you exit a winning trade and lock in your gains.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Bollinger Bands</dt>
+        <dd>Lines plotted 2 standard deviations above/below a moving average — used to spot overbought/oversold conditions.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Volatility</dt>
+        <dd>How much a price moves up and down. High volatility = more risk and more opportunity.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Prediction Market</dt>
+        <dd>A market where you bet on outcomes (e.g., "Will BTC cross ₹60L?") rather than buying assets directly.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Sharpe Ratio</dt>
+        <dd>Measures return relative to risk taken. Higher is better. Above 1.0 is considered good.</dd>
+      </div>
+      <div class="glossary-item">
+        <dt>Mean Reversion</dt>
+        <dd>The idea that prices tend to return to their average over time — the basis of Bollinger Bands strategy.</dd>
+      </div>
+    </dl>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let selectedEpisode = 'bitcoin';
+let selectedGoal = 'bitcoin';
+let selectedAgents = { bb: true, llm: true, rnd: true };
+let episodeMetadata = [];
+let agentMetadata = [];
+let chart = null;
+let buysellChart = null;
+let latestEquityData = {};
+let runHistory = [];
+let allSignals = [];
+
+const GOAL_DESCS = {
+  bitcoin: 'Predict short-term Bitcoin price movements on prediction markets.',
+  gold: 'Trade Gold price direction — typically low volatility, good for beginners.',
+  silver: 'Silver follows Gold but with higher volatility and opportunity.',
+  stocks: 'Trade stock market index movements — respond to economic news.',
+  weather: 'Predict weather-based outcomes on derivative markets.',
+  nfl: 'Bet on NFL game outcomes in a prediction market environment.',
+};
+
+const EPISODES_STATIC = [
+  { id: 'bitcoin', name: 'Bitcoin', ticker: 'BTCD-26JAN2017', duration_days: 2, description: 'Crypto volatility', volatility: 'High' },
+  { id: 'weather', name: 'Weather NY', ticker: 'HIGHNY-26JAN20', duration_days: 2, description: 'Weather derivatives', volatility: 'Low' },
+  { id: 'nfl', name: 'NFL Game', ticker: 'NFLGAME-26JAN11', duration_days: 2, description: 'Sports betting market', volatility: 'Medium' },
+  { id: 'election', name: 'Election', ticker: 'ELECTION-28NOV', duration_days: 30, description: 'Political prediction market', volatility: 'Medium' },
+];
+
+const AGENTS_STATIC = [
+  { id: 'bb', name: '📈 Bollinger Bands', description: 'Mean-reversion strategy using statistical bands', default: true },
+  { id: 'llm', name: '🧠 LLM Agent', description: 'AI-driven strategy using language model reasoning', default: true },
+  { id: 'rnd', name: '🎲 Random', description: 'Baseline random agent for comparison', default: true },
+];
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  // Set today's date
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('start-date').value = today;
+
+  episodeMetadata = EPISODES_STATIC;
+  agentMetadata = AGENTS_STATIC;
+
+  loadPrefs();
+  renderEpisodes();
+  renderAgents();
+  renderResultsPlaceholder();
+  syncBankroll(document.getElementById('bankroll').value);
+
+  // Load metadata from Flask when the page is served by the backend.
+  fetch('/api/episodes').then(r => r.json()).then(data => {
+    if (Array.isArray(data.episodes) && data.episodes.length) {
+      episodeMetadata = data.episodes.map(ep => {
+        const backendEp = typeof ep === 'string'
+          ? { id: ep, name: ep, duration_days: 2, description: '', volatility: 'Medium' }
+          : ep;
+        const staticEp = EPISODES_STATIC.find(e => e.id === backendEp.id) || {};
+        return { ...staticEp, ...backendEp };
+      });
+      if (!episodeMetadata.some(ep => ep.id === selectedEpisode)) {
+        selectedEpisode = episodeMetadata[0].id;
+      }
+      renderEpisodes();
+    }
+  }).catch(() => {});
+
+  fetch('/api/agents').then(r => r.json()).then(data => {
+    if (Array.isArray(data.agents) && data.agents.length) {
+      agentMetadata = data.agents.map(agent => {
+        const staticAgent = AGENTS_STATIC.find(a => a.id === agent.id) || {};
+        return { ...staticAgent, ...agent, name: staticAgent.name || agent.name };
+      });
+      renderAgents();
+    }
+  }).catch(() => {});
+});
+
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ═══════════════════════════════════════════
+// GOAL
+// ═══════════════════════════════════════════
+function selectGoal(btn, goal) {
+  document.querySelectorAll('.goal-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedGoal = goal;
+  document.getElementById('goal-desc').textContent = GOAL_DESCS[goal] || '';
+}
+
+// ═══════════════════════════════════════════
+// EPISODES
+// ═══════════════════════════════════════════
+function renderEpisodes() {
+  const c = document.getElementById('episode-list');
+  c.innerHTML = '';
+  episodeMetadata.forEach(ep => {
+    const btn = document.createElement('button');
+    btn.className = 'episode-btn' + (selectedEpisode === ep.id ? ' active' : '');
+    btn.innerHTML = `<span>${ep.name}</span><span class="episode-badge">${ep.duration_days}d · ${ep.volatility || ''}</span>`;
+    btn.onclick = () => {
+      selectedEpisode = ep.id;
+      document.querySelectorAll('.episode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      savePrefs();
+    };
+    c.appendChild(btn);
+  });
+}
+
+// ═══════════════════════════════════════════
+// AGENTS
+// ═══════════════════════════════════════════
+function renderAgents() {
+  const c = document.getElementById('agent-list');
+  c.innerHTML = '';
+  agentMetadata.forEach(agent => {
+    if (!(agent.id in selectedAgents)) selectedAgents[agent.id] = agent.default;
+    const btn = document.createElement('button');
+    btn.className = 'chip' + (selectedAgents[agent.id] ? ' active' : '');
+    btn.textContent = agent.name;
+    btn.title = agent.description;
+    btn.onclick = () => {
+      selectedAgents[agent.id] = !selectedAgents[agent.id];
+      btn.classList.toggle('active');
+      updateAgentHint();
+      savePrefs();
+    };
+    c.appendChild(btn);
+  });
+  updateAgentHint();
+}
+
+function updateAgentHint() {
+  const count = Object.values(selectedAgents).filter(Boolean).length;
+  const el = document.getElementById('agent-hint');
+  if (count === 0) el.textContent = '⚠️ Select at least one agent.';
+  else if (count === 1) el.textContent = `✅ Training 1 agent at a time — focused comparison.`;
+  else if (count === 2) el.textContent = `✅ Training 2 agents simultaneously.`;
+  else el.textContent = `✅ All 3 agents training simultaneously — full comparison.`;
+}
+
+// ═══════════════════════════════════════════
+// BANKROLL SYNC
+// ═══════════════════════════════════════════
+function syncBankroll(val) {
+  document.getElementById('bankroll').value = val;
+  document.getElementById('bankroll-slider').value = val;
+  document.getElementById('bankroll-display').textContent = '₹' + parseInt(val).toLocaleString('en-IN');
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('bankroll').addEventListener('input', e => syncBankroll(e.target.value));
+});
+
+// ═══════════════════════════════════════════
+// PREFERENCES
+// ═══════════════════════════════════════════
+function savePrefs() {
+  try {
+    localStorage.setItem('ts-episode', selectedEpisode);
+    localStorage.setItem('ts-agents', JSON.stringify(selectedAgents));
+    localStorage.setItem('ts-bankroll', document.getElementById('bankroll').value);
+    localStorage.setItem('ts-cadence', document.getElementById('cadence').value);
+    localStorage.setItem('ts-goal', selectedGoal);
+  } catch(e) {}
+}
+function loadPrefs() {
+  try {
+    const ep = localStorage.getItem('ts-episode');
+    if (ep) selectedEpisode = ep;
+    const ag = localStorage.getItem('ts-agents');
+    if (ag) selectedAgents = JSON.parse(ag);
+    const br = localStorage.getItem('ts-bankroll');
+    if (br) { document.getElementById('bankroll').value = br; document.getElementById('bankroll-slider').value = br; }
+    const cd = localStorage.getItem('ts-cadence');
+    if (cd) document.getElementById('cadence').value = cd;
+    const gl = localStorage.getItem('ts-goal');
+    if (gl) {
+      selectedGoal = gl;
+      document.querySelectorAll('.goal-btn').forEach(b => {
+        if (b.dataset.goal === gl) { b.classList.add('active'); } else { b.classList.remove('active'); }
+      });
+      document.getElementById('goal-desc').textContent = GOAL_DESCS[gl] || '';
+    }
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════
+// PLACEHOLDER RESULTS
+// ═══════════════════════════════════════════
+function renderResultsPlaceholder() {
+  const agents = [
+    { icon: '📈', name: 'Bollinger Bands', desc: 'Mean-reversion', color: '#00e5a0', bg: 'rgba(0,229,160,0.1)' },
+    { icon: '🧠', name: 'LLM Agent', desc: 'AI-driven', color: '#4d9fff', bg: 'rgba(77,159,255,0.1)' },
+    { icon: '🎲', name: 'Random', desc: 'Baseline', color: '#9898b0', bg: 'rgba(152,152,176,0.1)' },
+  ];
+  const c = document.getElementById('results-container');
+  c.innerHTML = agents.map(a => `
+    <div class="agent-result">
+      <div class="agent-header">
+        <div class="agent-badge" style="background:${a.bg}">${a.icon}</div>
+        <div>
+          <div class="agent-name">${a.name}</div>
+          <div class="agent-desc">${a.desc}</div>
+        </div>
+      </div>
+      <div class="agent-stat"><span class="agent-stat-label">P&L</span><span class="agent-stat-value">—</span></div>
+      <div class="agent-stat"><span class="agent-stat-label">Return</span><span class="agent-stat-value">—</span></div>
+      <div class="agent-stat"><span class="agent-stat-label">Max Drawdown</span><span class="agent-stat-value">—</span></div>
+      <div class="agent-stat"><span class="agent-stat-label">Trades</span><span class="agent-stat-value">—</span></div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════
+// RUN SIMULATION
+// ═══════════════════════════════════════════
+async function runSimulation() {
+  const count = Object.values(selectedAgents).filter(Boolean).length;
+  if (count === 0) {
+    showStatus('error', '⚠️ Please select at least one agent.');
+    return;
+  }
+  showStatus('loading', `⏳ Running simulation with ${count} agent(s)...`);
+  savePrefs();
+
+  try {
+    const payload = {
+      episode: selectedEpisode,
+      agents: selectedAgents,
+      bankroll: parseFloat(document.getElementById('bankroll').value),
+      cadence: document.getElementById('cadence').value,
+      priceMin: parseFloat(document.getElementById('price-min').value),
+      priceMax: parseFloat(document.getElementById('price-max').value),
+      startDate: document.getElementById('start-date').value,
+      startTime: document.getElementById('start-time').value,
+      goal: selectedGoal,
+    };
+
+    const response = await fetch('/api/simulate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (!response.ok) throw new Error(`Server error: ${response.status}`);
+    const data = await response.json();
+    if (data.error) throw new Error(data.error);
+
+    displayResults(data);
+    showStatus('success', '✅ Simulation complete! Check the Buy/Sell tab for signals.');
+  } catch (err) {
+    console.error(err);
+    showStatus('error', `Backend error: ${err.message}`);
+  }
+}
+
+function generateDemoData() {
+  const agentNames = ['BollingerBands', 'LLMAgent', 'RandomAgent'];
+  const bankroll = parseFloat(document.getElementById('bankroll').value);
+  const agents = {};
+  const N = 200;
+
+  agentNames.forEach((name, i) => {
+    const key = ['bb','llm','rnd'][i];
+    if (!selectedAgents[key]) return;
+
+    const equity = [bankroll];
+    const signals = [];
+    let pos = bankroll;
+    let peak = bankroll;
+    let maxDD = 0;
+    let trades = 0;
+
+    for (let t = 1; t < N; t++) {
+      const change = (Math.random() - 0.48) * (bankroll * 0.008) * (i === 1 ? 1.3 : i === 0 ? 1.1 : 0.9);
+      pos = Math.max(pos + change, bankroll * 0.5);
+      equity.push(pos);
+      if (pos > peak) peak = pos;
+      const dd = ((peak - pos) / peak) * 100;
+      if (dd > maxDD) maxDD = dd;
+
+      if (Math.random() < 0.08) {
+        trades++;
+        signals.push({
+          agent: name,
+          type: Math.random() > 0.5 ? 'buy' : 'sell',
+          price: Math.round(40000 + Math.random() * 60000),
+          time: `T${t}`,
+          pnl: change,
+        });
+      }
+    }
+
+    const finalEquity = equity[equity.length - 1];
+    agents[name] = {
+      pnl: finalEquity - bankroll,
+      return: ((finalEquity - bankroll) / bankroll) * 100,
+      maxDrawdown: maxDD,
+      trades,
+      finalEquity,
+      equityHistory: equity,
+      signals,
+    };
+  });
+
+  return { episode: selectedEpisode, agents };
+}
+
+// ═══════════════════════════════════════════
+// DISPLAY RESULTS
+// ═══════════════════════════════════════════
+function displayResults(data) {
+  const agents = data.agents;
+  latestEquityData = agents;
+
+  const pnls = Object.values(agents).map(a => a.pnl);
+  const trades = Object.values(agents).map(a => a.trades);
+  const returns = Object.values(agents).map(a => a.return);
+
+  document.getElementById('m-best').textContent = '₹' + Math.max(...pnls).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+  document.getElementById('m-worst').textContent = '₹' + Math.min(...pnls).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+  document.getElementById('m-trades').textContent = trades.reduce((a,b) => a+b, 0);
+  document.getElementById('m-return').textContent = Math.max(...returns).toFixed(2) + '%';
+
+  // Best agent
+  const bestAgentName = Object.entries(agents).reduce((a,b) => a[1].pnl > b[1].pnl ? a : b)[0];
+  document.getElementById('m-best-agent').textContent = bestAgentName;
+  document.getElementById('profit-leader').style.display = 'flex';
+  document.getElementById('profit-leader-name').textContent = bestAgentName + ' — ₹' + agents[bestAgentName].pnl.toLocaleString('en-IN', { maximumFractionDigits: 0 }) + ' profit';
+
+  // Agent cards
+  const agentMeta = [
+    { key: 'BollingerBands', icon: '📈', name: 'Bollinger Bands', desc: 'Mean-reversion', color: '#00e5a0', bg: 'rgba(0,229,160,0.1)', simKey: 'bb' },
+    { key: 'LLMAgent', icon: '🧠', name: 'LLM Agent', desc: 'AI-driven', color: '#4d9fff', bg: 'rgba(77,159,255,0.1)', simKey: 'llm' },
+    { key: 'RandomAgent', icon: '🎲', name: 'Random', desc: 'Baseline', color: '#9898b0', bg: 'rgba(152,152,176,0.1)', simKey: 'rnd' },
+  ];
+
+  document.getElementById('results-container').innerHTML = agentMeta.map(a => {
+    if (!selectedAgents[a.simKey] || !agents[a.key]) return '';
+    const d = agents[a.key];
+    const isWinner = a.key === bestAgentName;
+    const isLoser = d.pnl === Math.min(...pnls) && pnls.length > 1;
+    return `
+      <div class="agent-result ${isWinner ? 'winner' : isLoser ? 'loser' : ''}">
+        <div class="agent-header">
+          <div class="agent-badge" style="background:${a.bg}">${a.icon}</div>
+          <div>
+            <div class="agent-name">${a.name}</div>
+            <div class="agent-desc">${a.desc}</div>
+          </div>
+        </div>
+        <div class="agent-stat"><span class="agent-stat-label">P&L</span><span class="agent-stat-value ${d.pnl>=0?'pos':'neg'}">₹${d.pnl.toLocaleString('en-IN',{maximumFractionDigits:0})}</span></div>
+        <div class="agent-stat"><span class="agent-stat-label">Return</span><span class="agent-stat-value ${d.return>=0?'pos':'neg'}">${d.return.toFixed(2)}%</span></div>
+        <div class="agent-stat"><span class="agent-stat-label">Max Drawdown</span><span class="agent-stat-value neg">${d.maxDrawdown.toFixed(2)}%</span></div>
+        <div class="agent-stat"><span class="agent-stat-label">Trades</span><span class="agent-stat-value">${d.trades}</span></div>
+        ${isWinner ? '<span class="badge win">🏆 Best Performer</span>' : isLoser ? '<span class="badge lose">⚠️ Worst Performer</span>' : ''}
+      </div>
+    `;
+  }).join('');
+
+  addHistoryEntry(data);
+  drawEquityChart();
+  updateBuySellPage(agents, bestAgentName);
+}
+
+// ═══════════════════════════════════════════
+// EQUITY CHART
+// ═══════════════════════════════════════════
+function drawEquityChart() {
+  if (typeof Chart === 'undefined') {
+    showStatus('error', 'Chart.js could not load. The backend is connected, but charts need internet access for the CDN script.');
+    return;
+  }
+  const ctx = document.getElementById('equityChart').getContext('2d');
+  if (chart) chart.destroy();
+
+  const colors = {
+    BollingerBands: { border: '#00e5a0', bg: 'rgba(0,229,160,0.06)' },
+    LLMAgent: { border: '#4d9fff', bg: 'rgba(77,159,255,0.06)' },
+    RandomAgent: { border: '#9898b0', bg: 'rgba(152,152,176,0.06)' },
+  };
+  const agentKeys = { BollingerBands: 'bb', LLMAgent: 'llm', RandomAgent: 'rnd' };
+
+  const datasets = [];
+  let maxLen = 0;
+
+  Object.entries(latestEquityData).forEach(([name, d]) => {
+    if (!selectedAgents[agentKeys[name]]) return;
+    if (!d.equityHistory?.length) return;
+    datasets.push({
+      label: name,
+      data: d.equityHistory,
+      borderColor: colors[name].border,
+      backgroundColor: colors[name].bg,
+      borderWidth: 2,
+      pointRadius: 0,
+      tension: 0.3,
+      fill: true,
+    });
+    maxLen = Math.max(maxLen, d.equityHistory.length);
+  });
+
+  const labels = Array.from({ length: maxLen }, (_, i) => `T${i}`);
+
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: true, labels: { color: '#9898b0', font: { size: 11 } } }
+      },
+      scales: {
+        x: { ticks: { color: '#5a5a70', maxTicksLimit: 8 }, grid: { color: '#2a2a38' } },
+        y: { ticks: { color: '#5a5a70', callback: v => '₹' + (v/1000).toFixed(0) + 'k' }, grid: { color: '#2a2a38' } }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════
+// BUY / SELL PAGE
+// ═══════════════════════════════════════════
+function updateBuySellPage(agents, bestAgentName) {
+  // Best agent panel
+  const bestData = agents[bestAgentName];
+  document.getElementById('best-agent-panel').innerHTML = `
+    <div style="font-size:36px;margin-bottom:12px;">${bestAgentName === 'BollingerBands' ? '📈' : bestAgentName === 'LLMAgent' ? '🧠' : '🎲'}</div>
+    <div style="font-size:18px;font-weight:700;color:var(--green);margin-bottom:6px;">${bestAgentName}</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:16px;">Highest P&L in this simulation</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;">
+      <div class="metric-card"><div class="metric-label">P&L</div><div class="metric-value pos">₹${bestData.pnl.toLocaleString('en-IN',{maximumFractionDigits:0})}</div></div>
+      <div class="metric-card"><div class="metric-label">Return</div><div class="metric-value pos">${bestData.return.toFixed(2)}%</div></div>
+      <div class="metric-card"><div class="metric-label">Trades</div><div class="metric-value">${bestData.trades}</div></div>
+      <div class="metric-card"><div class="metric-label">Max Drawdown</div><div class="metric-value neg">${bestData.maxDrawdown.toFixed(2)}%</div></div>
+    </div>
+    <div style="margin-top:14px;padding:10px 14px;background:var(--green-dim);border-radius:6px;font-size:12px;color:var(--green);border:1px solid rgba(0,229,160,0.2);">
+      ✅ Recommended: Use <strong>${bestAgentName}</strong> for your next trade on this market.
+    </div>
+  `;
+
+  // Collect signals
+  allSignals = [];
+  Object.entries(agents).forEach(([name, d]) => {
+    if (d.signals) {
+      d.signals.forEach(s => allSignals.push({ ...s, agent: name }));
+    } else {
+      // generate demo signals
+      for (let i = 0; i < d.trades; i++) {
+        allSignals.push({
+          agent: name,
+          type: Math.random() > 0.5 ? 'buy' : 'sell',
+          price: Math.round(40000 + Math.random() * 60000),
+          time: `T${Math.floor(Math.random() * 200)}`,
+          pnl: (Math.random() - 0.4) * 2000,
+        });
+      }
+    }
+  });
+
+  allSignals.sort((a, b) => {
+    const ta = parseInt(a.time.replace('T',''));
+    const tb = parseInt(b.time.replace('T',''));
+    return ta - tb;
+  });
+
+  renderSignals('all');
+
+  // Trade summary
+  const buyCount = allSignals.filter(s => s.type === 'buy').length;
+  const sellCount = allSignals.filter(s => s.type === 'sell').length;
+  const profitSignals = allSignals.filter(s => s.pnl > 0).length;
+  document.getElementById('trade-summary').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+      <div class="metric-card"><div class="metric-label">Buy Signals</div><div class="metric-value pos">${buyCount}</div></div>
+      <div class="metric-card"><div class="metric-label">Sell Signals</div><div class="metric-value neg">${sellCount}</div></div>
+      <div class="metric-card"><div class="metric-label">Profitable</div><div class="metric-value pos">${profitSignals}</div></div>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:var(--text2);">
+      Win rate: <strong style="color:var(--green)">${allSignals.length ? ((profitSignals/allSignals.length)*100).toFixed(1) : 0}%</strong>
+    </div>
+  `;
+
+  drawBuySellChart(agents);
+}
+
+function renderSignals(filter) {
+  const c = document.getElementById('signals-container');
+  const filtered = filter === 'all' ? allSignals : allSignals.filter(s => s.type === filter);
+  if (!filtered.length) {
+    c.innerHTML = '<div style="color:var(--text3);font-size:13px;text-align:center;padding:2rem;">No signals found.</div>';
+    return;
+  }
+  c.innerHTML = filtered.map(s => `
+    <div class="signal-row ${s.type}">
+      <span class="signal-type ${s.type}">${s.type.toUpperCase()}</span>
+      <span class="signal-meta">${s.agent}</span>
+      <span class="signal-meta">@ ₹${s.price?.toLocaleString('en-IN') || '—'}</span>
+      <span class="signal-meta">${s.time}</span>
+      <span class="signal-pnl ${s.pnl >= 0 ? 'pos' : 'neg'}">${s.pnl >= 0 ? '+' : ''}₹${s.pnl.toFixed(0)}</span>
+    </div>
+  `).join('');
+}
+
+function filterSignals(type, btn) {
+  document.querySelectorAll('#page-buysell .chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderSignals(type);
+}
+
+function drawBuySellChart(agents) {
+  if (typeof Chart === 'undefined') return;
+  const ctx = document.getElementById('buysellChart').getContext('2d');
+  if (buysellChart) buysellChart.destroy();
+
+  const labels = Object.keys(agents);
+  const pnls = labels.map(k => agents[k].pnl);
+  const colors = pnls.map(v => v >= 0 ? 'rgba(0,229,160,0.7)' : 'rgba(255,79,106,0.7)');
+  const borders = pnls.map(v => v >= 0 ? '#00e5a0' : '#ff4f6a');
+
+  buysellChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'P&L (₹)',
+        data: pnls,
+        backgroundColor: colors,
+        borderColor: borders,
+        borderWidth: 1,
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#9898b0' }, grid: { color: '#2a2a38' } },
+        y: { ticks: { color: '#9898b0', callback: v => '₹' + (v/1000).toFixed(0) + 'k' }, grid: { color: '#2a2a38' } }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════
+function addHistoryEntry(data) {
+  const agents = data.agents;
+  const pnls = Object.values(agents).map(a => a.pnl);
+  const trades = Object.values(agents).map(a => a.trades);
+  const bestPnl = Math.max(...pnls);
+  const bestAgentName = Object.entries(agents).reduce((a,b) => a[1].pnl > b[1].pnl ? a : b)[0];
+  const activeAgents = agentMetadata.filter(a => selectedAgents[a.id]).map(a => a.name.replace(/[📈🧠🎲] ?/,'')).join(', ');
+  const priceMin = document.getElementById('price-min').value;
+  const priceMax = document.getElementById('price-max').value;
+
+  runHistory.unshift({
+    run: runHistory.length + 1,
+    episode: selectedEpisode,
+    goal: selectedGoal,
+    bankroll: document.getElementById('bankroll').value,
+    priceRange: `₹${parseInt(priceMin).toLocaleString('en-IN')} – ₹${parseInt(priceMax).toLocaleString('en-IN')}`,
+    date: document.getElementById('start-date').value,
+    cadence: document.getElementById('cadence').value + 's',
+    agents: activeAgents,
+    bestPnl,
+    bestAgent: bestAgentName,
+    totalTrades: trades.reduce((a,b)=>a+b,0),
+    time: new Date().toLocaleTimeString(),
+  });
+
+  const tbody = document.querySelector('#history-table tbody');
+  tbody.innerHTML = runHistory.slice(0,10).map(e => `
+    <tr>
+      <td>${e.run}</td>
+      <td>${e.episode}</td>
+      <td>${e.goal}</td>
+      <td>₹${parseInt(e.bankroll).toLocaleString('en-IN')}</td>
+      <td style="font-size:11px">${e.priceRange}</td>
+      <td>${e.date}</td>
+      <td>${e.cadence}</td>
+      <td>${e.agents}</td>
+      <td class="${e.bestPnl >= 0 ? 'pos' : 'neg'}">₹${e.bestPnl.toLocaleString('en-IN',{maximumFractionDigits:0})}</td>
+      <td>${e.bestAgent}</td>
+      <td>${e.totalTrades}</td>
+      <td>${e.time}</td>
+    </tr>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════
+// STATUS
+// ═══════════════════════════════════════════
+function showStatus(type, msg) {
+  const el = document.getElementById('status');
+  el.className = 'status ' + type;
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+</script>
+</body>
+</html>

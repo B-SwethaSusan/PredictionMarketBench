@@ -1,0 +1,39 @@
+# Python caches and tooling
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local environments and secrets
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Local application state and logs
+server.log
+*.log
+data/users.json
+data/*.db
+data/*.sqlite3
+
+# Optional source exports that exceed GitHub's per-file limit.
+# The small metadata summary remains versioned.
+data/kaggle/*.csv
+
+# Generated benchmark output
+.codex-task-runs/
+.sva/
+trajectories/*
+!trajectories/.gitkeep
+benchmark_results/*
+!benchmark_results/README.md
+
+# Local probe files
+patchtest_repo.txt
+write_probe.txt

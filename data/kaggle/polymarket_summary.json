@@ -1,0 +1,49 @@
+{
+  "datasetRef": "ismetsemedov/polymarket-prediction-markets",
+  "sourceUrl": "https://www.kaggle.com/datasets/ismetsemedov/polymarket-prediction-markets",
+  "sourceName": "Kaggle: Polymarket Prediction Markets",
+  "snapshotDate": "2025-12-03",
+  "lastUpdated": "2025-12-03T15:17:03.737Z",
+  "license": "Database: Open Database, Contents: Database Contents",
+  "filesAvailable": false,
+  "metrics": {
+    "eventCount": 43840,
+    "marketCount": 100795,
+    "totalVolumeUsd": 7990000000,
+    "dailyVolumeUsd": 150100000,
+    "totalLiquidityUsd": 315100000,
+    "averageMarketsPerEvent": 2.3,
+    "eventsCreatedLast30Days": 23923,
+    "eventsCreatedLast30DaysShare": 55.0,
+    "historyStart": "2022-07",
+    "historyEnd": "2025-12-03",
+    "mostActiveCategory": "Crypto",
+    "mostActiveCategoryEvents": 24874,
+    "duplicateStatus": "100% unique records, zero duplicates",
+    "apiPagesFetched": 2192
+  },
+  "files": [
+    {
+      "name": "polymarket_events.csv",
+      "rows": 43840,
+      "columns": 67,
+      "size": "100 MB"
+    },
+    {
+      "name": "polymarket_markets.csv",
+      "rows": 100795,
+      "columns": 106,
+      "size": "202 MB"
+    }
+  ],
+  "topEvents": [
+    {
+      "title": "Fed decision event",
+      "volume24hrUsd": 14960000
+    }
+  ],
+  "notes": [
+    "Verified from the public Kaggle dataset metadata on 2026-07-08.",
+    "Full CSV streaming is enabled when polymarket_events.csv and polymarket_markets.csv are present in this folder."
+  ]
+}

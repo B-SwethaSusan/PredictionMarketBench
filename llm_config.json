@@ -1,0 +1,17 @@
+{
+  "runtime": {
+    "provider": "ollama",
+    "endpoint": "http://localhost:11434",
+    "model": "qwen2.5:7b-instruct",
+    "api_path": "/api/chat",
+    "request_timeout_seconds": 120,
+    "context_length": 4096,
+    "max_output_tokens": 1024
+  },
+  "model_presets": {
+    "small": "qwen2.5:7b-instruct",
+    "medium": "qwen2.5:7b-instruct",
+    "best": "qwen2.5:7b-instruct",
+    "large": "qwen2.5:7b-instruct"
+  }
+}

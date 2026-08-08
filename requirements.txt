@@ -1,0 +1,7 @@
+bcrypt
+flask
+flask-cors
+pandas
+pyarrow
+pydantic-ai-slim
+pydantic>=2,<3

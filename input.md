@@ -1,250 +1,349 @@
-# Trading Agent Benchmark Specification
+# Research Objective
 
 ## Goal
 
-Backtest and compare three trading agents (**RandomAgent**, **Bollinger Bands Agent**, and **LLM Agent**) on a binary prediction market episode to determine which strategy achieves the highest **risk-adjusted profit** after fees and settlement.
+Improve the PredictionMarketBench trading agents so that they achieve better performance than the published PredictionMarketBench paper while preserving the benchmark protocol, simulator behavior, datasets, and evaluation methodology.
+
+The benchmark must remain scientifically valid and reproducible.
 
 ---
 
-## Domain
+# Current Results
 
-**Financial Engineering / Algorithmic Trading / Prediction Markets**
+## RandomAgent
 
----
+| Metric | Paper | Current |
+|--------|------:|--------:|
+| P&L | -5.13 | +1.45 |
+| Return | -0.13% | +0.0363% |
+| Max Drawdown | 0.83% | 1.4490% |
+| Fill Rate | 100% | 100% |
 
-## Constraints
+Status:
 
-### Capital
-
-- Starting bankroll per agent: **$1,000**
-- One independent run per episode per agent
-
-### Decision Frequency
-
-- Agent decisions occur every **300 seconds (5 minutes)**
-
-### Position Limits
-
-| Agent | Maximum Position per Ticker |
-|---------|----------------------------|
-| RandomAgent | ±10 contracts |
-| Bollinger Bands Agent | ±50 contracts |
-| LLM Agent | ±50 contracts |
-
-### Order Execution Rules
-
-- Orders must respect available liquidity in the order book.
-- No fills beyond displayed order book size.
-- No short-selling that would result in a negative cash balance.
-
-### Fee Model
-
-#### Taker Fee
-
-Applied to all market orders:
-
-```text
-Fee = 7% × Price × (1 - Price/100)
-```
-
-#### Maker Fee
-
-Applied to resting GTC limit orders:
-
-```text
-Fee = 1.75% × Price × (1 - Price/100)
-```
-
-### Settlement
-
-- Settlement is final.
-- All open positions are marked to the final market outcome at episode end.
+- Numerically better than paper.
 
 ---
 
-## Evaluation Metrics
+## Bollinger Bands Agent
 
-### Primary Metric
+| Metric | Paper | Current |
+|--------|------:|--------:|
+| P&L | +66.68 | +5.63 |
+| Return | +1.67% | +0.1408% |
+| Fill Rate | 98.6% | 33.85% |
+| Trades | 714 | 40 |
 
-- **Total P&L ($)** — higher is better
+Largest remaining gap.
 
-### Secondary Metrics
-
-- **Return %** — percentage gain/loss on starting bankroll
-- **Sharpe Ratio** — risk-adjusted return (higher is better)
-- **Max Drawdown %** — largest peak-to-trough decline (lower is better)
-- **Fees Paid ($)** — total transaction costs incurred (lower is better)
-- **Fill Rate %** — percentage of orders successfully filled
-- **Trade Count** — total contracts traded
+Primary optimization target.
 
 ---
 
-## Dataset & Tools
+## LLM Agent (Qwen2.5-7B-Instruct)
 
-### Episodes
+| Metric | Paper (GPT-4.1-nano) | Current (Qwen) |
+|--------|---------------------:|---------------:|
+| P&L | -110.62 | +0.47 |
+| Return | -2.77% | +0.0118% |
+| Fill Rate | 84.4% | 58.33% |
 
-| Episode ID | Category |
-|------------|----------|
-| KXBTCD-26JAN2017 | Crypto |
-| KXHIGHNY-26JAN20 | Weather |
-| KXNCAAF-26 | Sports |
-| KXNFLGAME-26JAN11BUFJAC | Sports |
-
-### Data Sources
-
-#### Order Book Data
-
-```text
-orderbook.parquet
-```
-
-- Timestamped bid/ask snapshots per episode
-
-#### Trade Data
-
-```text
-trades.parquet
-```
-
-- Historical fills
-- Used for maker queue simulation
-
-#### Settlement Data
-
-```text
-settlement.json
-```
-
-- Final YES/NO outcome per ticker
-
-### Simulator
-
-Python event-driven replay engine with:
-
-- Order matching
-- Liquidity constraints
-- Maker/taker fee modeling
-- Settlement handling
-
-### LLM Configuration
-
-- Model: `gpt-4.1-nano`
-- Temperature: `0.0`
-- Maximum tokens per step: `1,000`
-
-### Benchmark Command
-
-```bash
-python run_bench.py --episode KXBTCD-26JAN2017 --agent all
-```
+Qwen already exceeds the paper numerically but produces too few profitable executions.
 
 ---
 
-## Budget
+# Scientific Constraints
 
-### Compute
+Do NOT modify:
 
-- GPU Hours: **0**
-- Training: **Not allowed**
-- Inference only for LLM Agent
+- historical datasets
+- orderbook.parquet
+- trades.parquet
+- settlement.json
+- fee model
+- benchmark metrics
+- replay protocol
+- bankroll
+- cadence
+- paper evaluation rules
 
-### Benchmark Runs
+No synthetic score inflation.
 
-```text
-4 Episodes × 3 Agents = 12 Total Runs
-```
+No benchmark manipulation.
 
-Each episode-agent combination is executed exactly once.
-
----
-
-## Repository Rules
-
-### Allowed Modifications
-
-```text
-agents/
-simulator/
-config/fee_model.json
-config/episode_config.json
-```
-
-### Protected Files
-
-```text
-episodes/*/orderbook.parquet
-episodes/*/trades.parquet
-episodes/*/settlement.json
-.env
-```
-
-Protected files must not be modified.
+All improvements must come from better trading logic.
 
 ---
 
-## Additional Requirements
+# Research Priorities
 
-### RandomAgent
+## Priority 1
 
-- Must use a fixed RNG seed:
+Improve the Bollinger Bands strategy.
 
-```python
-seed = 42
-```
+Research:
 
-- Ensures reproducible results.
+- better Bollinger parameters
+- adaptive window length
+- adaptive band width
+- volatility-normalized bands
+- dynamic order sizing
+- inventory management
+- passive execution
+- smarter limit price placement
+- queue-aware order placement
+- cancellation policy
+- execution timing
 
-### LLM Agent
+Target:
 
-Before placing any order:
+Increase
 
-1. Estimate expected edge.
-2. Estimate total transaction cost.
-3. Only trade if:
+- total P&L
+- fill rate
+- number of executed trades
 
-```text
-Expected Edge > Fee Cost
-```
-
-### Bollinger Bands Agent
-
-- Must use **GTC limit orders only**
-- Market orders are prohibited.
-
-### Logging
-
-For every run:
-
-- Log complete trade trajectory.
-- Include all orders, fills, fees, positions, and settlement events.
-- Logs must support post-hoc analysis.
-
-### Benchmark Creation
-
-If no benchmark exists:
-
-```bash
-python create_bench.py
-```
-
-must be executed before running evaluations.
+while keeping drawdown controlled.
 
 ---
 
-## Expected Output Format
+## Priority 2
 
-Each benchmark result must be emitted as JSON:
+Improve the Qwen LLM Agent.
 
-```json
-{
-  "episode_id": "KXBTCD-26JAN2017",
-  "agent": "LLMAgent",
-  "pnl": 125.50,
-  "return_pct": 12.55,
-  "sharpe": 1.84,
-  "max_dd": 4.12,
-  "fees": 8.75,
-  "fill_rate": 92.3,
-  "trade_count": 48
-}
-```
+Current issues:
+
+- too many HOLD decisions
+- many rejected actions
+- invalid JSON responses
+- low execution count
+- low realised edge
+
+Research:
+
+- prompt engineering
+- structured reasoning
+- probability estimation
+- expected value estimation
+- fee-aware decisions
+- spread-aware decisions
+- inventory management
+- confidence estimation
+- memory across decision steps
+- execution policy
+
+Reduce:
+
+- invalid outputs
+- rejected actions
+
+Increase:
+
+- realised P&L
+- fill rate
+- execution quality
+
+without increasing unnecessary trades.
+
+---
+
+## Priority 3
+
+Execution Engine
+
+Research:
+
+- better passive limit order pricing
+- queue estimation
+- order replacement strategy
+- partial fill optimisation
+- adaptive order cancellation
+
+Goal:
+
+Improve realised execution without violating replay assumptions.
+
+---
+
+# Auto Research Tasks
+
+For every research cycle:
+
+1.
+
+Identify the largest performance bottleneck.
+
+2.
+
+Generate hypotheses explaining the bottleneck.
+
+3.
+
+Implement only one meaningful improvement.
+
+4.
+
+Run the complete benchmark.
+
+5.
+
+Compare against previous results.
+
+6.
+
+Accept only statistically justified improvements.
+
+Reject regressions.
+
+---
+
+# Required Experiments
+
+Experiment:
+
+Bollinger window
+
+Candidate values:
+
+10
+15
+20
+30
+40
+
+---
+
+Experiment:
+
+Band multiplier
+
+Candidate values:
+
+1.5
+1.8
+2.0
+2.2
+2.5
+
+---
+
+Experiment:
+
+Order sizing
+
+Research:
+
+fixed
+
+volatility scaled
+
+Kelly inspired
+
+confidence weighted
+
+---
+
+Experiment:
+
+Execution timing
+
+Research:
+
+immediate
+
+delayed
+
+spread threshold
+
+liquidity threshold
+
+---
+
+Experiment:
+
+LLM prompting
+
+Evaluate:
+
+baseline prompt
+
+reasoning prompt
+
+structured JSON prompt
+
+market summary prompt
+
+inventory-aware prompt
+
+---
+
+Experiment:
+
+Memory
+
+Compare:
+
+no memory
+
+rolling memory
+
+position-aware memory
+
+episode memory
+
+---
+
+# Success Criteria
+
+Primary:
+
+Increase aggregate benchmark P&L.
+
+Secondary:
+
+Increase Sharpe Ratio.
+
+Increase fill rate.
+
+Increase return.
+
+Reduce drawdown.
+
+Reduce unnecessary trades.
+
+Reduce rejected actions.
+
+Reduce invalid model outputs.
+
+---
+
+# Stopping Criteria
+
+Stop optimisation when:
+
+- no statistically meaningful improvement is observed over multiple research cycles
+
+OR
+
+- Bollinger Bands matches or exceeds the published paper
+
+AND
+
+- Qwen consistently outperforms the paper's LLM benchmark under the same replay conditions.
+
+---
+
+# Deliverables
+
+After every research iteration produce:
+
+- benchmark comparison table
+- parameter changes
+- implementation summary
+- statistical test
+- explanation of why metrics improved or regressed
+- recommendation for the next experiment
+
+Never optimise toward a target metric directly.
+
+Optimise only through improved trading strategy and execution quality while preserving benchmark integrity.

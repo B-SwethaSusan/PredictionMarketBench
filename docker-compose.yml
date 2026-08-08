@@ -1,0 +1,51 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: predictionmarketbench-ollama
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_KEEP_ALIVE: 24h
+    gpus: all
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  backend:
+    build: .
+    container_name: predictionmarketbench-backend
+    command: ["python", "scripts/bootstrap_llm.py"]
+    environment:
+      HOST: 0.0.0.0
+      PORT: 5000
+      LLM_DISCOVERY_REFRESH_SECONDS: 30
+      LLM_STARTUP_PROBE_TIMEOUT_SECONDS: 2
+      LLM_CONFIG_FILE: /app/llm_config.json
+      LLM_ENDPOINT: http://ollama:11434
+      LLM_MODEL: qwen2.5:7b-instruct
+      PYTHONUNBUFFERED: 1
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./episodes:/app/episodes:ro
+      - ./trajectories:/app/trajectories
+    restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/config', timeout=3).read();"]
+      interval: 20s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  ollama-data:
